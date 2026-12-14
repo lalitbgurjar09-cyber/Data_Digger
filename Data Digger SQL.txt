@@ -1,0 +1,120 @@
+Project: Data Digger (MySQL)
+
+DROP DATABASE IF EXISTS data_digger;
+CREATE DATABASE data_digger;
+USE data_digger;
+
+CREATE TABLE Customers (
+    CustomerID INT PRIMARY KEY AUTO_INCREMENT,
+    Name       VARCHAR(100) NOT NULL,
+    Email      VARCHAR(100) NOT NULL UNIQUE,
+    Address    VARCHAR(200)
+);
+
+CREATE TABLE Orders (
+    OrderID     INT PRIMARY KEY AUTO_INCREMENT,
+    CustomerID  INT NOT NULL,
+    OrderDate   DATE NOT NULL,
+    TotalAmount DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID)
+);
+
+CREATE TABLE Products (
+    ProductID   INT PRIMARY KEY AUTO_INCREMENT,
+    ProductName VARCHAR(100) NOT NULL,
+    Price       DECIMAL(10,2) NOT NULL,
+    Stock       INT NOT NULL
+);
+
+CREATE TABLE OrderDetails (
+    OrderDetailID INT PRIMARY KEY AUTO_INCREMENT,
+    OrderID       INT NOT NULL,
+    ProductID     INT NOT NULL,
+    Quantity      INT NOT NULL,
+    SubTotal      DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (OrderID) REFERENCES Orders(OrderID),
+    FOREIGN KEY (ProductID) REFERENCES Products(ProductID)
+);
+
+INSERT INTO Customers (Name, Email, Address) VALUES
+('Alice', 'alice@example.com', 'Ahmedabad'),
+('Bhavesh', 'bhavesh@example.com', 'Surat'),
+('Charmi', 'charmi@example.com', 'Vadodara'),
+('Dev', 'dev@example.com', 'Rajkot'),
+('Esha', 'esha@example.com', 'Bhavnagar'),
+('Farhan', 'farhan@example.com', 'Jamnagar');
+
+SELECT * FROM Customers;
+
+UPDATE Customers SET Address = 'Gandhinagar' WHERE CustomerID = 2;
+
+DELETE FROM Customers WHERE CustomerID = 6;
+
+SELECT * FROM Customers WHERE Name = 'Alice';
+
+INSERT INTO Orders (CustomerID, OrderDate, TotalAmount) VALUES
+(1, CURDATE() - INTERVAL 5 DAY, 1447.00),
+(2, CURDATE() - INTERVAL 10 DAY, 1499.00),
+(1, CURDATE() - INTERVAL 20 DAY, 2248.00),
+(3, CURDATE() - INTERVAL 45 DAY, 3499.00),
+(4, CURDATE() - INTERVAL 2 DAY, 2098.00),
+(5, CURDATE() - INTERVAL 60 DAY, 750.00);
+
+-SELECT * FROM Orders WHERE CustomerID = 1;
+
+-UPDATE Orders SET TotalAmount = 1999.00 WHERE OrderID = 5;
+
+-DELETE FROM Orders WHERE OrderID = 6;
+
+SELECT * FROM Orders
+WHERE OrderDate BETWEEN CURDATE() - INTERVAL 30 DAY AND CURDATE();
+
+SELECT MAX(TotalAmount) AS HighestAmount,
+       MIN(TotalAmount) AS LowestAmount,
+       ROUND(AVG(TotalAmount), 2) AS AverageAmount
+FROM Orders;
+
+INSERT INTO Products (ProductName, Price, Stock) VALUES
+('Wireless Mouse', 599.00, 50),
+('Keyboard', 1499.00, 30),
+('Headphones', 1999.00, 20),
+('USB Cable', 249.00, 100),
+('Smart Watch', 3499.00, 15),
+('Laptop Stand', 899.00, 0);
+
+SELECT * FROM Products ORDER BY Price DESC;
+
+-UPDATE Products SET Price = 299.00 WHERE ProductID = 4;
+
+SET SQL_SAFE_UPDATES = 0;
+DELETE FROM Products WHERE Stock = 0;
+SET SQL_SAFE_UPDATES = 1;
+
+SELECT * FROM Products WHERE Price BETWEEN 500 AND 2000;
+
+SELECT * FROM Products
+WHERE Price = (SELECT MAX(Price) FROM Products)
+   OR Price = (SELECT MIN(Price) FROM Products);
+
+INSERT INTO OrderDetails (OrderID, ProductID, Quantity, SubTotal) VALUES
+(1, 1, 2, 1198.00),
+(1, 4, 1, 249.00),
+(2, 2, 1, 1499.00),
+(3, 3, 1, 1999.00),
+(3, 4, 1, 249.00),
+(4, 5, 1, 3499.00),
+(5, 1, 1, 599.00),
+(5, 2, 1, 1499.00);
+
+SELECT * FROM OrderDetails WHERE OrderID = 1;
+
+SELECT SUM(SubTotal) AS TotalRevenue FROM OrderDetails;
+
+SELECT p.ProductID, p.ProductName, SUM(od.Quantity) AS TotalQuantity
+FROM OrderDetails od
+JOIN Products p ON p.ProductID = od.ProductID
+GROUP BY p.ProductID, p.ProductName
+ORDER BY TotalQuantity DESC
+LIMIT 3;
+
+SELECT COUNT(*) AS TimesSold FROM OrderDetails WHERE ProductID = 1;
